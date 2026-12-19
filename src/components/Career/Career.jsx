@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { API_URL } from "../../config";
 
 export default function Career() {
-  const API_URL = import.meta.env.VITE_API_URL || "";
   const [expandedJob, setExpandedJob] = useState(null);
   const [jobOpenings, setJobOpenings] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -1,5 +1,6 @@
 // Single source for the backend base URL.
-export const API_URL = import.meta.env.VITE_API_URL || "";
+// Trailing slashes stripped so `${API_URL}/path` never becomes `//path`.
+export const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 // fetch + JSON with a clear error for non-2xx and network failures.
 // emptyOn404: treat "not found" as "no content yet" and resolve to null.

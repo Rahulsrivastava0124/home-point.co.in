@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ZoneCard from "./ZoneCard";
+import { API_URL } from "../../config";
 
-const API_URL = import.meta.env.VITE_API_URL;
 
 export default function ZonesList() {
   const [zones, setZones] = useState([]);
