@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import "./developer.css";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, Pagination } from "swiper/modules";
+import { useNavigate } from "react-router-dom";
 import "swiper/css";
 import "swiper/css/navigation";
 // import 'swiper/css/pagination';
@@ -27,15 +28,18 @@ import { FaRupeeSign } from "react-icons/fa6";
 import { LiaRupeeSignSolid } from "react-icons/lia";
 
 import { fetchJson } from "../../../config";
+import { projectSlug } from "../../Projects/ProjectsList";
 import Loader from "../../utils/Status/Loader";
 import ErrorFallback from "../../utils/Status/ErrorFallback";
 
 export default function Developers() {
+  const navigate = useNavigate();
   const swiperRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 768);
 
   // Fetch logos from /associatedeveloper using React Query
-  const fetchLogos = () => fetchJson("/associatedeveloper");
+  // A missing logo list just hides the strip.
+  const fetchLogos = () => fetchJson("/associatedeveloper", { emptyOn404: true });
 
   const {
     data: apiLogos,
@@ -55,21 +59,22 @@ export default function Developers() {
       img: item.zones?.[0]?.image?.[0] || p_12,
       type: item.type || "for sale",
       title: item.project?.project_name || "No Title",
-      price: item.hero?.price_range || "$0",
+      price: item.hero?.price_range || "On request",
       licon: location,
       location: item.overview?.overview_title || "Unknown",
+      projectData: item, // Include full project data for navigation
       icon: [
         {
-          img: <FaRupeeSign />,
-          title: item.hero?.price_range || "price_range",
+          label: "Price",
+          value: item.hero?.price_range || "N/A",
         },
         {
-          img: <FaRupeeSign />,
-          title: item.hero?.possession_date || "configurations",
+          label: "Possession",
+          value: item.hero?.possession_date || "N/A",
         },
         {
-          img: <FaRupeeSign />,
-          title: item.hero?.land_area || "land_area",
+          label: "Area",
+          value: item.hero?.land_area || "N/A",
         },
       ],
     }));
@@ -83,7 +88,8 @@ export default function Developers() {
     refetch: refetchLaunches,
     isFetching: isLaunchesFetching,
   } = useQuery({
-    queryKey: ["launches"],
+    // Own key: Launches caches /projects under "launches" in a different shape.
+    queryKey: ["developer-launches"],
     queryFn: fetchLaunches,
   });
 
@@ -111,7 +117,6 @@ export default function Developers() {
       { src: img8, alt: "Shriram" },
     ],
   };
-  const apiLogoImages = apiLogos?.data?.[0]?.images;
 
   return (
     <>
@@ -119,9 +124,9 @@ export default function Developers() {
         logos={
           !isLoading &&
           !isError &&
-          Array.isArray(apiLogoImages) &&
-          apiLogoImages.length > 0
-            ? apiLogoImages
+          Array.isArray(apiLogos?.data?.[0]?.images) &&
+          apiLogos.data[0].images.length > 0
+            ? apiLogos.data[0].images
             : null
         }
         title={logos.title}
@@ -145,16 +150,21 @@ export default function Developers() {
               onRetry={() => refetchLaunches()}
               retrying={isLaunchesFetching}
             />
-          ) : launches.length === 0 ? (
-            <p className="py-10 text-center value_title">
-              Signature developments are coming soon.
-            </p>
+          ) : !launches || launches.length === 0 ? (
+            <div className="text-center py-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-400 august">
+                Coming Soon
+              </h2>
+              <p className="text-gray-500 mt-2">
+                New developers will be available soon!
+              </p>
+            </div>
           ) : (
             <Swiper
               onSwiper={(swiper) => {
                 swiperRef.current = swiper;
               }}
-              spaceBetween={10}
+              spaceBetween={8}
               centeredSlides={false}
               loop={true}
               navigation={false}
@@ -170,15 +180,15 @@ export default function Developers() {
                 },
                 640: {
                   slidesPerView: 2,
-                  spaceBetween: 20,
+                  spaceBetween: 15,
                 },
                 768: {
                   slidesPerView: 3,
-                  spaceBetween: 30,
+                  spaceBetween: 15,
                 },
                 1024: {
                   slidesPerView: 4,
-                  spaceBetween: 30,
+                  spaceBetween: 15,
                 },
               }}
               modules={[Autoplay, Navigation, Pagination]}
@@ -186,7 +196,14 @@ export default function Developers() {
             >
               {launches.map((item, index) => (
                 <SwiperSlide key={index} className="pb-10 ">
-                  <div className="bg-white backdrop-blur-sm rounded-xl p-2 w-11/12 md:mx-auto text-main ml-2">
+                  <div
+                    className="bg-white backdrop-blur-sm rounded-xl p-2 w-11/12 md:mx-auto text-main ml-2 cursor-pointer transition-transform hover:scale-105"
+                    onClick={() => {
+                      navigate(`/projects/${projectSlug(item.projectData)}`, {
+                        state: { project: item.projectData },
+                      });
+                    }}
+                  >
                     <div className=" relative overflow-hidden rounded-2xl">
                       <img
                         src={item.img}
@@ -206,7 +223,10 @@ export default function Developers() {
                       <p className="px-3 py-1 absolute top-5 start-5 CTA rounded-full w-fit text-xs uppercase">
                         {item.type}
                       </p>
-                      <p className="text font-bold mt-2 flex items-center gap-1"><LiaRupeeSignSolid/>{item.price}</p>
+                      <p className="text font-bold mt-2 flex items-center gap-1">
+                        <LiaRupeeSignSolid />
+                        {item.price}
+                      </p>
                       <div className="flex justify-between items-center ">
                         <h2 className="font-semibold text-sm md:text-base ">
                           {item.title}
@@ -218,19 +238,17 @@ export default function Developers() {
                       </p>
                       <div className="flex gap-3 mt-2">
                         {item.icon.map((icon, i) => (
-                          <p
+                          <div
                             key={i}
-                            className="text-xs  border-r-1 border-gray-400 pr-2 flex justify-center items-center"
+                            className="text-xs border-r border-gray-300 pr-3 last:border-r-0"
                           >
-                            {" "}
-                            {typeof icon.img === "string" ? (
-                              <img src={icon.img} alt="" className="size-4 mr-2" />
-                            ) : (
-                              <span className="mr-2">{icon.img}</span>
-                            )}{" "}
-                            {/* {icon.img} */}
-                            {icon.title}
-                          </p>
+                            <p className="text-gray-500 text-[10px]">
+                              {icon.label}
+                            </p>
+                            <p className="font-semibold text-xs">
+                              {icon.value}
+                            </p>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -239,10 +257,7 @@ export default function Developers() {
               ))}
             </Swiper>
           )}
-          {isDesktop &&
-            !isLaunchesLoading &&
-            !isLaunchesError &&
-            launches.length > 0 && (
+          {isDesktop && !isLaunchesLoading && !isLaunchesError && (
             <>
               <button
                 onClick={() => swiperRef.current?.slidePrev()}

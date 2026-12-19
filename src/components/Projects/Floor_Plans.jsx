@@ -67,7 +67,7 @@ const TABS = [
   },
 ];
 
-export default function Floor_Plans({ project, projectName }) {
+export default function Floor_Plans({ project, projectName, onDownloadClick }) {
   // Dynamically generate TABS from project prop if available
   const dynamicTabs =
     project?.layouts?.length > 0
@@ -79,8 +79,8 @@ export default function Floor_Plans({ project, projectName }) {
           subtitle: layout.name?.toLowerCase().includes("master")
             ? "Every square foot tells a story"
             : layout.name?.toLowerCase().includes("bhk")
-            ? `Spacious ${layout.name.trim()} for families`
-            : "Layout Plan",
+              ? `Spacious ${layout.name.trim()} for families`
+              : "Layout Plan",
           description: layout.name?.toLowerCase().includes("master")
             ? project.master_layout_description
             : `The ${layout.name.trim()} offers a perfect blend of space and functionality.`,
@@ -146,7 +146,7 @@ export default function Floor_Plans({ project, projectName }) {
           <img
             src={tabData.image}
             alt={tabData.title}
-            className="w-full md:h-[60vh] h-[40vh] object-cover"
+            className="w-full md:h-[60vh] h-[40vh] p-10 object-contain"
           />
         </div>
         {/* Text Content */}
@@ -168,14 +168,12 @@ export default function Floor_Plans({ project, projectName }) {
                 </li>
               ))}
             </ul>
-            <a
-              href={project.download_pdf_url || "#"}
+            <button
+              onClick={onDownloadClick}
               className=" btn btn-xs text-sm w-fit py-4 rounded-lg CTA font-light shadow hover:scale-105 transition-transform duration-200"
-              target="_blank"
-              rel="noopener noreferrer"
             >
               Download PDF &rarr;
-            </a>
+            </button>
           </div>
         </div>
       </div>

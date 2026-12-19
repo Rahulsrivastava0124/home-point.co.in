@@ -4,7 +4,7 @@ import Zone from "./Home/zone/Zone";
 import Launches from "./Home/launches/Launches";
 import About from "./Home/About/About";
 import Developers from "./Home/Developers/Developers";
-import Reviews from "./Home/Reviews/Reviews";
+// import Reviews from "./Home/Reviews/Reviews";
 import Contact from "./Home/Contact/Contact";
 import ErrorBoundary from "./utils/Status/ErrorBoundary";
 
@@ -27,9 +27,7 @@ export default function Home() {
       <ErrorBoundary name="Developers">
         <Developers />
       </ErrorBoundary>
-      <ErrorBoundary name="Reviews">
-        <Reviews />
-      </ErrorBoundary>
+      {/* <Reviews /> */}
       <ErrorBoundary name="Contact">
         <Contact />
       </ErrorBoundary>

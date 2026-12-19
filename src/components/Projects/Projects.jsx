@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import Banner from "../utils/HeroBanner/Banner";
 import BannerImg from "../../assets/Projects/12.jpg";
 import Overview from "./Overview";
@@ -15,11 +15,13 @@ import Loader from "../utils/Status/Loader";
 import ErrorFallback from "../utils/Status/ErrorFallback";
 import ErrorBoundary from "../utils/Status/ErrorBoundary";
 import { Gallary } from "./Gallary";
+import EnquiryModal from "./EnquiryModal";
 
 export default function Projects() {
   const location = useLocation();
   const { id } = useParams();
   const stateProject = location.state?.project;
+  const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
 
   // Direct visits / refreshes have no router state: look the project up by slug.
   const {
@@ -84,21 +86,28 @@ export default function Projects() {
 
   return (
     <>
-      {section("Banner", <Banner data={Data} search={false} img={hero.hero_images?.[0] || BannerImg} badge={true} />)}
+      {section("Banner", <Banner data={Data} search={false} img={hero.hero_images?.[0] || BannerImg} badge={true} details={overview} />)}
       {section(
         "Overview",
         <Overview
           project={{ ...overview, overview_gallery_images: overview.overview_gallery_images || [] }}
           logo={project.project?.project_logo?.[0]}
           projectName={projectName}
+          projectData={hero}
         />,
       )}
       {section("Amenities", <Amenities project={project.amenities || []} />)}
       {section("Highlights", <Highlights projectName={projectName} project={project.highlights?.length ? project.highlights : undefined} />)}
       {section("Location", <Location project={project.location_advantage || {}} />)}
-      {section("FloorPlans", <Floor_Plans projectName={projectName} project={project.layout_and_floorplan || {}} />)}
+      {section("FloorPlans", <Floor_Plans projectName={projectName} project={project.layout_and_floorplan || {}} onDownloadClick={() => setIsEnquiryOpen(true)} />)}
       {section("Gallery", <Gallary project={overview.overview_gallery_images?.length ? overview.overview_gallery_images : undefined} />)}
       {section("About", <About project={project.about || {}} />)}
+      <EnquiryModal
+        isOpen={isEnquiryOpen}
+        onClose={() => setIsEnquiryOpen(false)}
+        project={hero}
+        logo={project.project?.project_logo?.[0]}
+      />
     </>
   );
 }

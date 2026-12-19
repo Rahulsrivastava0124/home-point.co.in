@@ -5,10 +5,16 @@ import "./Hero.css";
 import Model from "../utils/popModel/Model";
 import Banner from "../utils/HeroBanner/Banner";
 import ErrorFallback from "../utils/Status/ErrorFallback";
-import { fetchJson } from "../../config";
+import { API_URL, fetchJson } from "../../config";
 
 export default function Hero() {
   const [showModal, setShowModal] = useState(false);
+  const [locationValue, setLocationValue] = useState("");
+  const [configurationValue, setConfigurationValue] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [hasSearched, setHasSearched] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -28,6 +34,52 @@ export default function Hero() {
     queryKey: ["heroData"],
     queryFn: () => fetchJson("/homehero"),
   });
+
+  const handleSearch = async () => {
+    try {
+      setIsSearching(true);
+      setSearchError("");
+      const res = await fetch(`${API_URL}/projects`);
+      if (!res.ok) throw new Error("Failed to fetch projects");
+      const data = await res.json();
+
+      const locationQuery = locationValue.trim().toLowerCase();
+      const configQuery = configurationValue.trim();
+
+      const filtered = Array.isArray(data)
+        ? data.filter((project) => {
+            const projectName = project?.project?.project_name || "";
+            const overviewTitle = project?.overview?.overview_title || "";
+            const zones = project?.zones || [];
+            const zoneMatch = zones.some((zone) =>
+              (zone?.title || "").toLowerCase().includes(locationQuery),
+            );
+            const locationMatch = locationQuery
+              ? `${projectName} ${overviewTitle}`
+                  .toLowerCase()
+                  .includes(locationQuery) || zoneMatch
+              : true;
+
+            const configMatch = configQuery
+              ? project?.hero?.configurations?.some((config) =>
+                  String(config?.bhk || "").includes(configQuery),
+                )
+              : true;
+
+            return locationMatch && configMatch;
+          })
+        : [];
+
+      setSearchResults(filtered);
+      setHasSearched(true);
+    } catch (error) {
+      setSearchError("Unable to search projects. Please try again.");
+      setSearchResults([]);
+      setHasSearched(true);
+    } finally {
+      setIsSearching(false);
+    }
+  };
 
   if (isLoading)
     return (
@@ -76,7 +128,19 @@ export default function Hero() {
         data={heroStats}
         search={true}
         img={hero?.image || HeroImage}
+        searchProps={{
+          locationValue,
+          configurationValue,
+          onLocationChange: setLocationValue,
+          onConfigurationChange: setConfigurationValue,
+          onSearch: handleSearch,
+          isSearching,
+          searchResults,
+          searchError,
+          hasSearched,
+        }}
       />
+
       {showModal && <Model onClose={() => setShowModal(false)} />}
     </>
   );
