@@ -15,8 +15,9 @@ import bath from "../../../assets/Icons/Bathroom_icon.svg";
 import area from '../../../assets/Icons/area_size_icon.svg'
 import { useQuery } from '@tanstack/react-query';
 import { FaIndianRupeeSign } from 'react-icons/fa6';
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { fetchJson } from '../../../config';
+import Loader from '../../utils/Status/Loader';
+import ErrorFallback from '../../utils/Status/ErrorFallback';
 
 
 export default function Launches() {
@@ -35,37 +36,25 @@ export default function Launches() {
     }, []);
 
     const fetchLaunches = async () => {
-        const res = await fetch(`${API_URL}/projects`);
-        const data = await res.json();
-        // Transform data to match expected structure
-        return data.map((item) => {
-            console.log(item);
-            return {
-                img: item.zones[0].image[0] || p_12,
-                type: item.type || "for sale",
-                title: item.project.project_name || "No Title",
-                price: item.hero.price_range || "$0",
-                licon: location,
-                location: item.overview.overview_title || 'Unknown',
-                icon: [
-                    {
-                        img: bed,
-                        title: item.hero.price_range || "price_range"
-                    },
-                    {
-                        img: bath,
-                        title: item.hero.possession_date || 'configurations',
-                    },
-                    {
-                        img: area,
-                        title: item.hero.land_area || 'land_area'
-                    }
-                ]
-            };
-        });
+        const data = await fetchJson('/projects');
+        if (!Array.isArray(data)) return [];
+        // Transform data to match expected structure; every field is optional.
+        return data.map((item) => ({
+            img: item.zones?.[0]?.image?.[0] || item.hero?.hero_images?.[0] || p_12,
+            type: item.type || "for sale",
+            title: item.project?.project_name || "No Title",
+            price: item.hero?.price_range || "On request",
+            licon: location,
+            location: item.overview?.overview_title || 'Unknown',
+            icon: [
+                { img: bed, title: item.hero?.price_range || "Price on request" },
+                { img: bath, title: item.hero?.possession_date || 'Possession TBA' },
+                { img: area, title: item.hero?.land_area || 'Area TBA' },
+            ],
+        }));
     };
 
-    const { data: launches = [], isLoading, isError } = useQuery({
+    const { data: launches = [], isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['launches'],
         queryFn: fetchLaunches
     });
@@ -76,9 +65,11 @@ export default function Launches() {
             <h1 className='text-center mt-1 text-white md:text-[15px] text-xs '>Browse tranding projects in popular zones</h1>
             <div className='mt-10 md:w-10/12  mx-auto relative'>
                 {isLoading ? (
-                    <div className="text-white text-center">Loading...</div>
+                    <Loader tone="light" label="Loading launches..." />
                 ) : isError ? (
-                    <div className="text-red-500 text-center">Failed to load launches.</div>
+                    <ErrorFallback tone="light" title="Couldn't load launches" message={error?.message} onRetry={() => refetch()} retrying={isFetching} />
+                ) : launches.length === 0 ? (
+                    <p className="py-10 text-center text-white/80">New launches are coming soon.</p>
                 ) : (
                     <Swiper
                         onSwiper={(swiper) => {
@@ -141,7 +132,7 @@ export default function Launches() {
                         ))}
                     </Swiper>
                 )}
-                {isDesktop && !isLoading && !isError && (
+                {isDesktop && !isLoading && !isError && launches.length > 0 && (
                     <>
                         <button
                             onClick={() => swiperRef.current?.slidePrev()}

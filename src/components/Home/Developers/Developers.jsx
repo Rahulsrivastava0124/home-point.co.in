@@ -26,22 +26,16 @@ import { useQuery } from "@tanstack/react-query";
 import { FaRupeeSign } from "react-icons/fa6";
 import { LiaRupeeSignSolid } from "react-icons/lia";
 
-// Get API_URL from Vite env, fallback to empty string for relative path
-const API_URL = import.meta.env.VITE_API_URL || "";
+import { fetchJson } from "../../../config";
+import Loader from "../../utils/Status/Loader";
+import ErrorFallback from "../../utils/Status/ErrorFallback";
 
 export default function Developers() {
   const swiperRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 768);
 
   // Fetch logos from /associatedeveloper using React Query
-  const fetchLogos = async () => {
-    const url = API_URL
-      ? `${API_URL}/associatedeveloper`
-      : "/associatedeveloper";
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Network response was not ok");
-    return response.json();
-  };
+  const fetchLogos = () => fetchJson("/associatedeveloper");
 
   const {
     data: apiLogos,
@@ -54,10 +48,8 @@ export default function Developers() {
 
   // Remove the static launches array and fetch launches from /projects
   const fetchLaunches = async () => {
-    const url = API_URL ? `${API_URL}/projects` : "/projects";
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Network response was not ok");
-    const data = await response.json();
+    const data = await fetchJson("/projects");
+    if (!Array.isArray(data)) return [];
     // Transform data to match expected structure
     return data.map((item) => ({
       img: item.zones?.[0]?.image?.[0] || p_12,
@@ -87,6 +79,9 @@ export default function Developers() {
     data: launches = [],
     isLoading: isLaunchesLoading,
     isError: isLaunchesError,
+    error: launchesError,
+    refetch: refetchLaunches,
+    isFetching: isLaunchesFetching,
   } = useQuery({
     queryKey: ["launches"],
     queryFn: fetchLaunches,
@@ -116,7 +111,7 @@ export default function Developers() {
       { src: img8, alt: "Shriram" },
     ],
   };
-  console.log(apiLogos?.data[0]?.images);
+  const apiLogoImages = apiLogos?.data?.[0]?.images;
 
   return (
     <>
@@ -124,9 +119,9 @@ export default function Developers() {
         logos={
           !isLoading &&
           !isError &&
-          Array.isArray(apiLogos.data[0].images) &&
-          apiLogos.data[0].images.length > 0
-            ? apiLogos.data[0].images
+          Array.isArray(apiLogoImages) &&
+          apiLogoImages.length > 0
+            ? apiLogoImages
             : null
         }
         title={logos.title}
@@ -142,11 +137,18 @@ export default function Developers() {
         </h1>
         <div className="mt-10 md:w-11/12  mx-auto relative">
           {isLaunchesLoading ? (
-            <div className="text-center">Loading...</div>
+            <Loader label="Loading developments..." />
           ) : isLaunchesError ? (
-            <div className="text-red-500 text-center">
-              Failed to load launches.
-            </div>
+            <ErrorFallback
+              title="Couldn't load developments"
+              message={launchesError?.message}
+              onRetry={() => refetchLaunches()}
+              retrying={isLaunchesFetching}
+            />
+          ) : launches.length === 0 ? (
+            <p className="py-10 text-center value_title">
+              Signature developments are coming soon.
+            </p>
           ) : (
             <Swiper
               onSwiper={(swiper) => {
@@ -221,11 +223,11 @@ export default function Developers() {
                             className="text-xs  border-r-1 border-gray-400 pr-2 flex justify-center items-center"
                           >
                             {" "}
-                            <img
-                              src={icon.img}
-                              alt=""
-                              className="size-4 mr-2"
-                            />{" "}
+                            {typeof icon.img === "string" ? (
+                              <img src={icon.img} alt="" className="size-4 mr-2" />
+                            ) : (
+                              <span className="mr-2">{icon.img}</span>
+                            )}{" "}
                             {/* {icon.img} */}
                             {icon.title}
                           </p>
@@ -237,7 +239,10 @@ export default function Developers() {
               ))}
             </Swiper>
           )}
-          {isDesktop && !isLaunchesLoading && !isLaunchesError && (
+          {isDesktop &&
+            !isLaunchesLoading &&
+            !isLaunchesError &&
+            launches.length > 0 && (
             <>
               <button
                 onClick={() => swiperRef.current?.slidePrev()}

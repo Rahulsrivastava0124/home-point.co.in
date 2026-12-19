@@ -2,25 +2,21 @@ import React from 'react';
 import aboutImg from '../../../assets/About/10.jpg';
 import './about.css';
 import { useQuery } from '@tanstack/react-query';
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { fetchJson } from '../../../config';
+import Loader from '../../utils/Status/Loader';
+import ErrorFallback from '../../utils/Status/ErrorFallback';
 
 export default function About() {
-    const { data, isLoading, isError } = useQuery({
+    const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['aboutData'],
-        queryFn: async () => {
-            const res = await fetch(`${API_URL}/homeabout`);
-            if (!res.ok) throw new Error('Network response was not ok');
-            return res.json();
-        },
+        queryFn: () => fetchJson('/homeabout', { emptyOn404: true }),
     });
 
-    if (isLoading) return <section className="md:p-24 py-10 section_background relative" id='About'><div className="mx-auto px-6 md:mx-20 relative">Loading...</div></section>;
-    if (isError) return <section className="md:p-24 py-10 section_background relative" id='About'><div className="mx-auto px-6 md:mx-20 relative">Failed to load about data.</div></section>;
+    if (isLoading) return <section className="md:p-24 py-10 section_background relative" id='About'><Loader label="Loading about us..." /></section>;
+    if (isError) return <section className="md:p-24 py-10 section_background relative" id='About'><ErrorFallback title="Couldn't load About section" message={error?.message} onRetry={() => refetch()} retrying={isFetching} /></section>;
 
-    // Adjust this according to your API response structure
-    const about = data.data;
-    console.log(about);
+    // API may return an array or a single object; fall back to static content.
+    const about = Array.isArray(data?.data) ? data.data[0] : data?.data;
 
     return (
         <section

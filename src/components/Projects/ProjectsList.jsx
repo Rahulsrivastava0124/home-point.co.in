@@ -7,30 +7,52 @@ import { HiLocationMarker } from "react-icons/hi";
 import { BiLandscape } from "react-icons/bi";
 import { SiDatev } from "react-icons/si";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+import { fetchJson } from "../../config";
+import Loader from "../utils/Status/Loader";
+import ErrorFallback from "../utils/Status/ErrorFallback";
+import placeholder from "../../assets/Projects/12.jpg";
+
+export const projectSlug = (project) =>
+  (project?.project?.project_name || project?._id || "")
+    .trim()
+    .split(/\s+/)
+    .join("-");
 
 export default function ProjectsList() {
   const navigate = useNavigate();
-
-  const fetchProjects = async () => {
-    const url = API_URL ? `${API_URL}/projects` : "/projects";
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Network response was not ok");
-    return response.json();
-  };
 
   const {
     data: projects = [],
     isLoading,
     isError,
+    error,
+    refetch,
+    isFetching,
   } = useQuery({
     queryKey: ["projects-list"],
-    queryFn: fetchProjects,
+    queryFn: async () => {
+      const data = await fetchJson("/projects");
+      return Array.isArray(data) ? data : [];
+    },
   });
 
-  if (isLoading) return <div className="p-10">Loading projects...</div>;
+  if (isLoading) return <Loader className="min-h-[60vh]" label="Loading projects..." />;
   if (isError)
-    return <div className="p-10 text-red-600">Failed to load projects.</div>;
+    return (
+      <ErrorFallback
+        className="min-h-[60vh]"
+        title="Couldn't load projects"
+        message={error?.message}
+        onRetry={() => refetch()}
+        retrying={isFetching}
+      />
+    );
+  if (projects.length === 0)
+    return (
+      <p className="min-h-[40vh] py-20 text-center value_title">
+        No projects listed yet. Please check back soon.
+      </p>
+    );
 
   return (
     <div className="container mx-auto py-10 px-10">
@@ -39,24 +61,18 @@ export default function ProjectsList() {
       </h1>
       <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {projects.map((project) => {
-          console.log("project", project);
           return (
             <div
               key={project._id || project.id}
               className="bg-white backdrop-blur-sm rounded-xl p-2 w-11/12 md:mx-auto text-main cursor-pointer"
               onClick={() =>
-                navigate(
-                  `/projects/${project.project.project_name
-                    .split(" ")
-                    .join("-")}`,
-                  {
-                    state: { project },
-                  }
-                )
+                navigate(`/projects/${projectSlug(project)}`, {
+                  state: { project },
+                })
               }
             >
               <img
-                src={project.hero.hero_images || "kjfhjkds"}
+                src={project.hero?.hero_images?.[0] || placeholder}
                 alt=""
                 className="rounded-xl h-56 lg:h-56  w-full object-cover"
               />
@@ -66,31 +82,31 @@ export default function ProjectsList() {
                 </p>
                 <div className="flex justify-between items-center mt-3">
                   <h2 className="font-semibold text-sm md:text-base ">
-                    {project.project.project_name || "kjfhjkds"}
+                    {project.project?.project_name || "Untitled project"}
                   </h2>
                   <span className="text font-bold flex items-center">
                     <FaIndianRupeeSign />{" "}
-                    {project.hero.price_range || "kjfhjkds"}
+                    {project.hero?.price_range || "On request"}
                   </span>
                 </div>
                 <p className="text-main text-xs flex mt-2 items-center ">
                   <FaLocationCrosshairs className="size-4 mr-1" />
-                  {project.overview.overview_title || "loaction "}
+                  {project.overview?.overview_title || "Location TBA"}
                 </p>
                 <div className="flex gap-3 mt-2">
                   <p className="text-xs  border-r-1 border-gray-400 pr-2 flex justify-center items-center">
                     {/* <BiLandscape /> */}
-                    {project.hero.land_area || "area"}
+                    {project.hero?.land_area || "Area TBA"}
                   </p>
                   <p className="text-xs  border-r-1 border-gray-400 pr-2 flex justify-center items-center">
                     {/* <SiDatev /> */}
-                    {project.hero.possession_date || "Date"}
+                    {project.hero?.possession_date || "Possession TBA"}
                   </p>
                   <p className="text-xs  border-r-1 border-gray-400 pr-2 flex justify-center items-center">
                     {/* <BiLandscape /> */}
-                    {project.hero.configurations
+                    {(project.hero?.configurations || [])
                       .map((config) => config.bhk)
-                      .join(", ") || "area"}
+                      .join(", ") || "Config TBA"}
                   </p>
                 </div>
               </div>

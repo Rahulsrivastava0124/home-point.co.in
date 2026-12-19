@@ -5,8 +5,7 @@ import img2 from "../../assets/Projects/2.jpg";
 import img3 from "../../assets/Projects/3.jpg";
 import img4 from "../../assets/Projects/4.jpg";
 
-export default function Overview({ project, logo }) {
-  console.log("project", project);
+export default function Overview({ project, logo, projectName }) {
   return (
     <section className="section_background min-h-screen flex items-center justify-center py-12 px-4 mt-6">
       <div className="max-w-8xl w-full grid grid-cols-1 md:grid-cols-2 md:gap-16 items-center md:mx-5">
@@ -42,7 +41,7 @@ export default function Overview({ project, logo }) {
         <div>
           <img
             src={logo}
-            alt="Emami Aastha Logo"
+            alt={`${projectName || "Project"} logo`}
             className=" md:h-10 h-6 md:my-10 my-5"
           />
           <h2 className=" text-3xl md:text-4xl august value mb-2 w-fit">

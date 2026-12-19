@@ -1,4 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { fetchJson } from '../../../config'
+import Loader from '../../utils/Status/Loader'
+import ErrorFallback from '../../utils/Status/ErrorFallback'
 import './zones.css'
 import one from '../../../assets/zones/16.jpg'
 import two from '../../../assets/zones/17.jpg'
@@ -9,7 +13,6 @@ import ZoneFotter from '../../../assets/zones/Zones_footer_badge.png'
 
 // Import Swiper React components
 import { Swiper, SwiperSlide } from 'swiper/react'
-const API_URL = import.meta.env.VITE_API_URL;
 // Import Swiper styles
 import 'swiper/css'
 import 'swiper/css/pagination'
@@ -18,35 +21,28 @@ import 'swiper/css/pagination'
 import { Pagination, Autoplay } from 'swiper/modules'
 
 export default function Zone() {
-    const [zones, setZones] = useState([])
-
-    useEffect(() => {
-        fetch(`${API_URL}/projects/zones-launches`)
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data) && data.length > 0) {
-                    const allZones = data.flatMap(item => item.zones || [])
-                        .filter(zone => zone.active)
-                    // Group by title
-                    const grouped = {};
-                    allZones.forEach(zone => {
-                        if (!grouped[zone.title]) {
-                            grouped[zone.title] = {
-                                title: zone.title,
-                                count: 1,
-                                image: zone.image && zone.image[0] ? zone.image[0] : '',
-                            };
-                        } else {
-                            grouped[zone.title].count += 1;
-                        }
-                    });
-                    setZones(Object.values(grouped));
+    const { data: zones = [], isLoading, isError, error, refetch, isFetching } = useQuery({
+        queryKey: ['zones-launches'],
+        queryFn: async () => {
+            const data = await fetchJson('/projects/zones-launches')
+            if (!Array.isArray(data)) return []
+            const allZones = data.flatMap(item => item.zones || []).filter(zone => zone?.active)
+            // Group by title
+            const grouped = {}
+            allZones.forEach(zone => {
+                if (!grouped[zone.title]) {
+                    grouped[zone.title] = {
+                        title: zone.title,
+                        count: 1,
+                        image: zone.image?.[0] || '',
+                    }
+                } else {
+                    grouped[zone.title].count += 1
                 }
             })
-            .catch(err => {
-                console.error('Failed to fetch zones:', err)
-            })
-    }, [])
+            return Object.values(grouped)
+        },
+    })
 
     return (
         <div className='md:py-26 py-16 md:mx-10 mx-1' id="zones">
@@ -54,6 +50,13 @@ export default function Zone() {
             <h1 className='text-center mt-1 value_title md:text-[15px] text-xs '>Browse tranding projects in popular zones</h1>
 
             <div className='mt-8 md:w-11/12 mx-auto overflow-hidden'>
+                {isLoading ? (
+                    <Loader label="Loading zones..." />
+                ) : isError ? (
+                    <ErrorFallback title="Couldn't load zones" message={error?.message} onRetry={() => refetch()} retrying={isFetching} />
+                ) : zones.length === 0 ? (
+                    <p className="py-10 text-center value_title">Zones will be listed here soon.</p>
+                ) : (
                 <Swiper
                     slidesPerView={1}
                     spaceBetween={2}
@@ -102,6 +105,7 @@ export default function Zone() {
                         </SwiperSlide>
                     ))}
                 </Swiper>
+                )}
             </div>
 
         </div>

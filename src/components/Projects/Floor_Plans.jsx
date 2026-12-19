@@ -67,16 +67,13 @@ const TABS = [
   },
 ];
 
-export default function Floor_Plans({ project }) {
-  console.log("Floor_Plans", project);
+export default function Floor_Plans({ project, projectName }) {
   // Dynamically generate TABS from project prop if available
   const dynamicTabs =
     project?.layouts?.length > 0
       ? project.layouts.map((layout, idx) => ({
           label: layout.name?.trim() || `Layout ${idx + 1}`,
-          key:
-            layout.name?.toLowerCase().replace(/\s+/g, "") ||
-            `layout${idx + 1}`,
+          key: `layout${idx + 1}`,
           image: layout.image?.[0] || "", // Use the first image if available
           title: layout.name?.trim() || `Layout ${idx + 1}`,
           subtitle: layout.name?.toLowerCase().includes("master")
@@ -88,10 +85,11 @@ export default function Floor_Plans({ project }) {
             ? project.master_layout_description
             : `The ${layout.name.trim()} offers a perfect blend of space and functionality.`,
           details: [
-            `Carpet Area – ${layout.carpet_area}`,
-            `Saleable Area – ${layout.saleable_area}`,
-            `No. of Car Parks – ${layout.car_parks}`,
-          ],
+            layout.price && `Price – ${layout.price}`,
+            layout.carpet_area && `Carpet Area – ${layout.carpet_area}`,
+            layout.saleable_area && `Saleable Area – ${layout.saleable_area}`,
+            layout.car_parks && `No. of Car Parks – ${layout.car_parks}`,
+          ].filter(Boolean),
           pdf: project.download_pdf_url || "#",
         }))
       : TABS; // fallback to static TABS
@@ -111,7 +109,11 @@ export default function Floor_Plans({ project }) {
       {/* Header */}
       <div className="mb-8 md:px-16">
         <h1 className="text-3xl md:text-4xl value august leading-tight">
-          Emami <span className="">Aastha</span> <br />
+          {projectName && (
+            <>
+              {projectName} <br />
+            </>
+          )}
           <span className="">Layout & Floor plans</span>
         </h1>
         <p className="text-xs value_title mt-2">
